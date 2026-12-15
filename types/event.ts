@@ -97,7 +97,10 @@ export interface EventMedia {
   eventId: string
   url: string
   caption?: string
-  type: 'image' | 'video'
+  type: 'image' | 'video' | 'document'
+  fileName?: string // Original filename for documents
+  fileSize?: number // Size in bytes
+  mimeType?: string // e.g., 'application/pdf', 'image/jpeg'
   createdAt: string
 }
 

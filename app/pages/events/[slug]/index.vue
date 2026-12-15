@@ -435,7 +435,7 @@
 
               <!-- Enhanced Gallery (only for past events) -->
               <div
-                v-if="isPast && event?.gallery?.length"
+                v-if="isPast && galleryImages.length"
                 class="bg-white dark:bg-gray-800 shadow-xl rounded-2xl overflow-hidden border border-gray-200 dark:border-gray-700"
               >
                 <div class="p-6">
@@ -445,14 +445,12 @@
                       Event Gallery
                     </h3>
                     <UBadge color="primary" variant="soft" size="sm">
-                      {{ (event?.gallery || []).filter(g => g.type !== 'video').length }} Photos
+                      {{ galleryImages.length }} Photos
                     </UBadge>
                   </div>
                   <div class="grid grid-cols-1 gap-4">
                     <img
-                      v-for="(g, index) in (event?.gallery || [])
-                        .filter(g => g.type !== 'video')
-                        .slice(0, 3)"
+                      v-for="(g, index) in galleryImages.slice(0, 3)"
                       :key="g.id"
                       :src="normalizeUrl(g.url) || ''"
                       :alt="g.caption || 'Event image'"
@@ -464,15 +462,75 @@
                     />
                   </div>
                   <UButton
-                    v-if="(event?.gallery || []).filter(g => g.type !== 'video').length > 3"
+                    v-if="galleryImages.length > 3"
                     color="primary"
                     variant="soft"
                     class="w-full mt-4"
                     @click="openGalleryModal(0)"
                   >
-                    View All
-                    {{ (event?.gallery || []).filter(g => g.type !== 'video').length }} Photos
+                    View All {{ galleryImages.length }} Photos
                   </UButton>
+                </div>
+              </div>
+
+              <!-- Documents Section -->
+              <div
+                v-if="galleryDocuments.length"
+                class="bg-white dark:bg-gray-800 shadow-xl rounded-2xl overflow-hidden border border-gray-200 dark:border-gray-700 mt-6"
+              >
+                <div class="p-6">
+                  <div class="flex items-center justify-between mb-6">
+                    <h3 class="text-xl font-bold text-gray-900 dark:text-white flex items-center">
+                      <UIcon
+                        name="i-heroicons-document-text"
+                        class="w-6 h-6 mr-2 text-primary-500"
+                      />
+                      Event Documents
+                    </h3>
+                    <UBadge color="primary" variant="soft" size="sm">
+                      {{ galleryDocuments.length }}
+                      {{ galleryDocuments.length === 1 ? 'Document' : 'Documents' }}
+                    </UBadge>
+                  </div>
+                  <div class="space-y-3">
+                    <a
+                      v-for="doc in galleryDocuments"
+                      :key="doc.id"
+                      :href="normalizeUrl(doc.url) || ''"
+                      target="_blank"
+                      download
+                      class="group flex items-center gap-4 p-4 rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 hover:border-primary-300 dark:hover:border-primary-700 transition-all duration-200"
+                    >
+                      <div
+                        class="flex-shrink-0 w-12 h-12 rounded-lg bg-primary-100 dark:bg-primary-900/20 flex items-center justify-center group-hover:bg-primary-200 dark:group-hover:bg-primary-900/30 transition-colors"
+                      >
+                        <UIcon
+                          :name="getDocumentIcon(doc.mimeType)"
+                          class="w-6 h-6 text-primary-600 dark:text-primary-400"
+                        />
+                      </div>
+                      <div class="flex-1 min-w-0">
+                        <p
+                          class="font-medium text-gray-900 dark:text-white truncate group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors"
+                        >
+                          {{ doc.fileName || doc.caption || 'Document' }}
+                        </p>
+                        <div
+                          class="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400"
+                        >
+                          <span v-if="doc.mimeType">{{ getFileTypeLabel(doc.mimeType) }}</span>
+                          <span v-if="doc.fileSize">• {{ formatFileSize(doc.fileSize) }}</span>
+                          <span v-if="doc.caption && doc.fileName !== doc.caption">
+                            • {{ doc.caption }}
+                          </span>
+                        </div>
+                      </div>
+                      <UIcon
+                        name="i-heroicons-arrow-down-tray"
+                        class="w-5 h-5 text-gray-400 group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors"
+                      />
+                    </a>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1062,9 +1120,7 @@ const _isConference = computed(() => (event.value?.type || '').toLowerCase() ===
 
 const heroImage = computed(() => {
   const banner = normalizeUrl(event.value?.bannerUrl)
-  const firstImage = normalizeUrl(
-    event.value?.gallery?.find(g => (g.type ?? 'image') !== 'video')?.url
-  )
+  const firstImage = normalizeUrl(event.value?.gallery?.find(g => g.type === 'image')?.url)
   return banner || firstImage || `https://picsum.photos/seed/${slug.value || 'epison'}/1600/900`
 })
 
@@ -1118,8 +1174,52 @@ const showGalleryModal = ref(false)
 const currentGalleryIndex = ref(0)
 
 const galleryImages = computed(() => {
-  return (event.value?.gallery || []).filter(g => g.type !== 'video')
+  return (event.value?.gallery || []).filter(g => g.type === 'image')
 })
+
+// Videos - keeping for future use
+// const galleryVideos = computed(() => {
+//   return (event.value?.gallery || []).filter(g => g.type === 'video')
+// })
+
+const galleryDocuments = computed(() => {
+  return (event.value?.gallery || []).filter(g => g.type === 'document')
+})
+
+// Helper functions for documents
+function getDocumentIcon(mimeType?: string): string {
+  if (!mimeType) return 'i-heroicons-document'
+
+  if (mimeType.includes('pdf')) return 'i-heroicons-document-text'
+  if (mimeType.includes('word') || mimeType.includes('document')) return 'i-heroicons-document'
+  if (mimeType.includes('sheet') || mimeType.includes('excel')) return 'i-heroicons-table-cells'
+  if (mimeType.includes('presentation') || mimeType.includes('powerpoint'))
+    return 'i-heroicons-presentation-chart-bar'
+
+  return 'i-heroicons-document'
+}
+
+function getFileTypeLabel(mimeType?: string): string {
+  if (!mimeType) return 'File'
+
+  if (mimeType.includes('pdf')) return 'PDF'
+  if (mimeType.includes('word') || mimeType.includes('document')) return 'Word Document'
+  if (mimeType.includes('sheet') || mimeType.includes('excel')) return 'Excel Spreadsheet'
+  if (mimeType.includes('presentation') || mimeType.includes('powerpoint'))
+    return 'PowerPoint Presentation'
+
+  return 'Document'
+}
+
+function formatFileSize(bytes?: number): string {
+  if (!bytes || bytes === 0) return ''
+
+  const k = 1024
+  const sizes = ['Bytes', 'KB', 'MB', 'GB']
+  const i = Math.floor(Math.log(bytes) / Math.log(k))
+
+  return Math.round((bytes / Math.pow(k, i)) * 100) / 100 + ' ' + sizes[i]
+}
 
 function openGalleryModal(index: number) {
   currentGalleryIndex.value = index

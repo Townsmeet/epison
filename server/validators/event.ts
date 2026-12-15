@@ -104,7 +104,10 @@ export const createEventCommitteeMemberSchema = z.object({
 export const createEventMediaSchema = z.object({
   url: z.string().url().min(1),
   caption: z.string().max(500).optional().nullable(),
-  type: z.enum(['image', 'video']).optional().nullable(),
+  type: z.enum(['image', 'video', 'document']).optional().nullable(),
+  fileName: z.string().max(255).optional().nullable(),
+  fileSize: z.number().int().positive().optional().nullable(),
+  mimeType: z.string().max(100).optional().nullable(),
 })
 
 // ===== Event Registrations =====

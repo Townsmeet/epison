@@ -265,7 +265,10 @@ export const eventMedia = sqliteTable('event_media', {
     .references(() => event.id, { onDelete: 'cascade' }),
   url: text('url').notNull(),
   caption: text('caption'),
-  type: text('type'), // image | video
+  type: text('type'), // image | video | document
+  fileName: text('file_name'), // Original filename for documents
+  fileSize: integer('file_size'), // Size in bytes
+  mimeType: text('mime_type'), // e.g., 'application/pdf', 'image/jpeg'
   createdAt: integer('created_at', { mode: 'timestamp' }).defaultNow().notNull(),
 })
 
